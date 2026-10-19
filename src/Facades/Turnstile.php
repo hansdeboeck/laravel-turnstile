@@ -15,6 +15,9 @@ use Illuminate\Support\Facades\Facade;
  * @method static bool passes(?string $token, ?string $ip = null)
  * @method static bool configured()
  * @method static string|null siteKey()
+ * @method static bool active()
+ * @method static array<string, mixed> rules(array<string, mixed> $rules = [], string $field = 'turnstile_token')
+ * @method static array<string, string> messages(string $field = 'turnstile_token')
  * @method static array<string, mixed> widgetDefaults()
  *
  * @see TurnstileVerifier

@@ -14,6 +14,9 @@ use Throwable;
 
 class TurnstileVerifier implements VerifiesTurnstile
 {
+    /** Of de waarschuwing over een halve configuratie al gelogd is. */
+    protected bool $halfConfigurationLogged = false;
+
     /**
      * @param  array<string, mixed>  $config
      */
@@ -55,6 +58,61 @@ class TurnstileVerifier implements VerifiesTurnstile
     public function siteKey(): ?string
     {
         return $this->present($this->config['key'] ?? null);
+    }
+
+    /**
+     * Draait de controle mee op een formulier dat ook zonder sleutels moet
+     * blijven werken? Enkel wanneer beide sleutels er staan.
+     *
+     * Een halve configuratie telt als geen, want ze sluit iedereen buiten: met
+     * alleen de sitekey krijgt de bezoeker een widget waarvan de server het
+     * token niet kan nakijken, met alleen het geheim eist de server een token
+     * dat de pagina nooit levert. Ze staat dan uit, maar niet in stilte.
+     */
+    public function active(): bool
+    {
+        $siteKey = $this->siteKey() !== null;
+        $secret = $this->configured();
+
+        if ($siteKey !== $secret) {
+            $this->logHalfConfiguration($siteKey, $secret);
+
+            return false;
+        }
+
+        return $siteKey;
+    }
+
+    /**
+     * De regels van een formulier, met het tokenveld erbij wanneer de controle
+     * actief is. Zonder argument krijg je enkel dat fragment.
+     *
+     * `required` is nodig: Laravel draait een regel niet op een veld dat
+     * ontbreekt, dus zonder `required` laat een bot het veld gewoon weg.
+     *
+     * @param  array<string, mixed>  $rules
+     * @return array<string, mixed>
+     */
+    public function rules(array $rules = [], string $field = 'turnstile_token'): array
+    {
+        if (! $this->active()) {
+            return $rules;
+        }
+
+        return $rules + [$field => ['required', 'string', 'turnstile']];
+    }
+
+    /**
+     * De foutboodschappen voor het tokenveld, uit de vertalingen van de package.
+     *
+     * @return array<string, string>
+     */
+    public function messages(string $field = 'turnstile_token'): array
+    {
+        return [
+            $field.'.required' => $this->translate('required', 'The check did not finish. Please try again.'),
+            $field.'.turnstile' => $this->translate('turnstile', 'The verification did not succeed. Please try again.'),
+        ];
     }
 
     /**
@@ -198,6 +256,34 @@ class TurnstileVerifier implements VerifiesTurnstile
         $unset = (array) ($this->config['unset_values'] ?? []);
 
         return in_array($value, $unset, true) ? null : $value;
+    }
+
+    /**
+     * Een keer per instantie: de verifier is een singleton, dus een request die
+     * het formulier toont en verwerkt, logt geen twee keer hetzelfde.
+     */
+    protected function logHalfConfiguration(bool $siteKey, bool $secret): void
+    {
+        if ($this->halfConfigurationLogged) {
+            return;
+        }
+
+        $this->halfConfigurationLogged = true;
+
+        $this->logger()->warning('Turnstile is half geconfigureerd; de controle op de formulieren staat uit.', [
+            'site_key' => $siteKey ? 'set' : 'missing',
+            'secret' => $secret ? 'set' : 'missing',
+        ]);
+    }
+
+    protected function translate(string $key, string $fallback): string
+    {
+        $message = $this->app->make('translator')->get('turnstile::validation.'.$key);
+
+        // Ontbreekt de vertaling, dan geeft de translator de sleutel terug.
+        return is_string($message) && $message !== 'turnstile::validation.'.$key
+            ? $message
+            : $fallback;
     }
 
     protected function logger(): LoggerInterface

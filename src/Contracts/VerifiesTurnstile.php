@@ -24,4 +24,10 @@ interface VerifiesTurnstile
 
     /** De publieke sitekey voor de frontend, of null wanneer die ontbreekt. */
     public function siteKey(): ?string;
+
+    /**
+     * Staan beide sleutels er? Voor formulieren die zonder sleutels gewoon
+     * moeten blijven werken: een halve configuratie telt als geen.
+     */
+    public function active(): bool;
 }

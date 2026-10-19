@@ -69,6 +69,29 @@ Zonder geheime sleutel slaagt de controle enkel in `local` en `testing`
 sleutel op staging of productie niet ongemerkt voorbijgaat. Staat de sleutel
 wel ingesteld, dan wordt er ook lokaal echt geverifieerd.
 
+### Beide sleutels of geen
+
+Moet een formulier zonder Cloudflare-account gewoon blijven werken, zoals de
+registratie van een zelf gehoste installatie, dan laat je de controle afhangen
+van `active()`. Die is enkel waar wanneer de sitekey en het geheim allebei
+ingesteld zijn. Een halve configuratie telt als geen, met een `warning` in het
+logboek, want ze zou elk formulier weigeren.
+
+```php
+// In de view: render het veld en de scripts enkel wanneer de controle meedraait.
+'botCheck' => Turnstile::active(),
+
+// Bij het verwerken: het tokenveld komt er enkel bij wanneer de controle actief is.
+$data = $request->validate(Turnstile::rules([
+    'email' => ['required', 'email'],
+]), Turnstile::messages());
+```
+
+`rules()` zonder argument geeft enkel het fragment voor het tokenveld. Een
+andere veldnaam geef je mee als tweede argument van `rules()` en als eerste van
+`messages()`. De boodschappen komen uit `lang/vendor/turnstile` en zijn daar te
+overschrijven.
+
 ## Frontend
 
 Zonder eigen JavaScript, via de auto-bedrading:

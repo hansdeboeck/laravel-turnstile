@@ -56,6 +56,11 @@ class TurnstileFake extends TurnstileVerifier
         return $this->isConfigured ? $this->fakeSiteKey : null;
     }
 
+    public function active(): bool
+    {
+        return $this->isConfigured && $this->fakeSiteKey !== null;
+    }
+
     public function assertVerified(?string $token = null): void
     {
         if ($token === null) {
