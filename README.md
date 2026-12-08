@@ -107,7 +107,6 @@ Zonder eigen JavaScript, via de auto-bedrading:
     class="jouw-overlay-klassen">
     <div class="jouw-paneel-klassen">
         <h2 id="contact-turnstile-titel">Even controleren</h2>
-        <p>Cloudflare wil kort nagaan of je geen robot bent.</p>
         <x-turnstile::container class="jouw-container-klassen" />
         <x-turnstile::cancel class="jouw-knop-klassen">Annuleren</x-turnstile::cancel>
     </div>
@@ -121,7 +120,22 @@ Zonder eigen JavaScript, via de auto-bedrading:
 De componenten leveren alleen gedrag: data-attributen, aria-bedrading en de
 sitekey. Klassen komen van jou, in je eigen views, waar je CSS-bouwstap al kijkt.
 
-Zonder sitekey renderen `stage`, `container`, `scripts` en `widget` niets.
+### Het vlak in een regel
+
+Wie het vlak niet zelf wil opbouwen, neemt `panel`: titel, container,
+afbreekknop en scripts in een keer.
+
+```blade
+<x-turnstile::panel for="contact" />
+```
+
+De teksten komen uit `turnstile::panel` (Nederlands en Engels) of uit `title`
+en `cancel`; wat in de slot staat, komt onder de titel. De klassen hebben een
+standaard die met HansUI werkt (`card`, `btn btn-secondary`); een andere opmaak
+zet je met `panel-class`, `title-class` en `button-class`. `:scripts="false"`
+wanneer de pagina de scripts al elders laadt.
+
+Zonder sitekey renderen `stage`, `panel`, `container`, `scripts` en `widget` niets.
 
 ### Programmatisch
 

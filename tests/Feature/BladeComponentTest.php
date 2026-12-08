@@ -115,3 +115,32 @@ it('kan de geminifieerde variant afdwingen', function (): void {
     // mag daar niet op stukgaan.
     expect(Blade::render('<x-turnstile::scripts />'))->toContain('vendor/turnstile/turnstile');
 });
+
+it('tekent het hele vlak in een regel', function (): void {
+    $html = Blade::render('<x-turnstile::panel for="contact" />');
+
+    expect($html)->toContain('data-turnstile-for="contact"')
+        ->and($html)->toContain('aria-labelledby="turnstile-title-contact"')
+        ->and($html)->toContain('id="turnstile-title-contact"')
+        ->and($html)->toContain('data-turnstile-container')
+        ->and($html)->toContain('data-turnstile-cancel')
+        ->and($html)->toContain('class="card w-full max-w-sm p-6 text-center"')
+        ->and($html)->toContain('turnstile.js');
+});
+
+it('neemt eigen teksten en klassen over in het vlak', function (): void {
+    $html = Blade::render('<x-turnstile::panel for="retour" title="Momentje" cancel="Stop" panel-class="paneel" button-class="knop" :scripts="false">uitleg</x-turnstile::panel>');
+
+    expect($html)->toContain('Momentje')
+        ->and($html)->toContain('>Stop<')
+        ->and($html)->toContain('class="paneel"')
+        ->and($html)->toContain('class="knop"')
+        ->and($html)->toContain('uitleg')
+        ->and($html)->not->toContain('turnstile.js');
+});
+
+it('tekent geen vlak zonder sitekey', function (): void {
+    config()->set('turnstile.key', null);
+
+    expect(trim(Blade::render('<x-turnstile::panel for="contact" />')))->toBe('');
+});
